@@ -15,3 +15,22 @@ async function update(){try{const r=await fetch(BASE+'/history',{cache:'no-store
 function updateLocalTimeAxes(){const now=Date.now(),format=new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit',hour12:false});document.querySelectorAll('.axis').forEach(axis=>[now-6*3600000,now-3*3600000,now].forEach((time,i)=>{axis.children[i].textContent=format.format(new Date(time));axis.children[i].title=new Date(time).toLocaleString()}))}
 updateLocalTimeAxes();setInterval(updateLocalTimeAxes,5000);
 </script>
+
+<style>
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.axis{margin-left:64px;margin-right:8px}@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<script>
+draw=function(key){
+ const c=document.getElementById('c-'+key),r=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;
+ c.width=w*r;c.height=h*r;const x=c.getContext('2d');x.scale(r,r);
+ const now=Date.now(),points=history.filter(p=>p.time>=now-WINDOW&&p.time<=now&&Number.isFinite(p[key]));
+ if(!points.length)return;
+ const values=points.map(p=>p[key]),lo=Math.min(...values),hi=Math.max(...values),pad=Math.max((hi-lo)*.15,Math.abs(hi)*.001,.01),min=lo-pad,max=hi+pad,left=64,right=8,top=10,bottom=10;
+ const decimals=Math.max(0,Math.min(4,-Math.floor(Math.log10((max-min)/4))+1));
+ x.font='11px system-ui, sans-serif';x.textAlign='right';x.textBaseline='middle';
+ for(let i=0;i<=4;i++){const y=top+i*(h-top-bottom)/4,value=max-(max-min)*i/4;x.strokeStyle='#dfe8e8';x.lineWidth=1;x.beginPath();x.moveTo(left,y);x.lineTo(w-right,y);x.stroke();x.fillStyle='#52696c';x.fillText(value.toLocaleString(undefined,{maximumFractionDigits:decimals,minimumFractionDigits:decimals}),left-5,y)}
+ x.strokeStyle='#087e72';x.lineWidth=2;x.beginPath();let previous=null;
+ for(const p of points){const px=left+(p.time-(now-WINDOW))/WINDOW*(w-left-right),py=top+(max-p[key])/(max-min)*(h-top-bottom);if(previous===null||p.time-previous>30000)x.moveTo(px,py);else x.lineTo(px,py);previous=p.time}x.stroke();
+};
+for(const key of Object.keys(fields))draw(key);
+</script>
