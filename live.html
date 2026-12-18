@@ -10,3 +10,8 @@ function draw(key){const c=document.getElementById('c-'+key),r=window.devicePixe
 function ingest(samples){for(const p of samples){p.time=Date.parse(p.timestamp)}history=samples.filter(p=>Number.isFinite(p.time)&&p.time>=Date.now()-WINDOW);for(const k of Object.keys(fields))draw(k)}
 async function update(){try{const r=await fetch(BASE+'/history',{cache:'no-store'});if(!r.ok)throw Error('History unavailable');const d=await r.json();if(!Array.isArray(d.samples))throw Error('Invalid history');ingest(d.samples);const last=history.at(-1);if(!last)throw Error('Waiting for first sample');for(const [k,[,u]] of Object.entries(fields)){document.getElementById('v-'+k).textContent=(k==='gas'?Math.round(last[k]).toLocaleString():last[k].toFixed(2))+' '+u}const age=(Date.now()-last.time)/1000;document.getElementById('status').textContent=(age>30?'Sensor data may be stale. Last sample: ':'Last sample: ')+new Date(last.time).toLocaleString()}catch(e){document.getElementById('status').textContent='Offline: '+e.message}}window.addEventListener('resize',()=>Object.keys(fields).forEach(draw));update();setInterval(update,5000);
 </script></body></html>
+
+<script>
+function updateLocalTimeAxes(){const now=Date.now(),format=new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit',hour12:false});document.querySelectorAll('.axis').forEach(axis=>[now-6*3600000,now-3*3600000,now].forEach((time,i)=>{axis.children[i].textContent=format.format(new Date(time));axis.children[i].title=new Date(time).toLocaleString()}))}
+updateLocalTimeAxes();setInterval(updateLocalTimeAxes,5000);
+</script>
